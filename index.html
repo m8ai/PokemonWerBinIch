@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wer bin ich? Pokémon-Raten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: fröhliche Spielshow für Kinder, große Knöpfe, alles vorlesbar
+IDEA: Rätselkarten, die nacheinander aufgedeckt werden
+PICTURE: große Geheim-Karte mit Fragezeichen, darunter die Hinweiskarten
+COLOUR and TYPE: Sonnengelb, Tiefblau, Rot als Akzent; Fredoka rund
+LAYOUT: eine Spalte, oben Spielstand, Mitte Karte+Hinweise, unten Antworten
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd23f,#1b2a5c);--card:light-dark(#fff,#24366f);--ink:light-dark(#14224f,#fff);
+--blue:light-dark(#1f4fd1,#7fa6ff);--red:#e63946;--soft:light-dark(#fff3c4,#2e4384);--ok:#2bb673}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:6px 0 4px;text-wrap:balance}
+p{margin:0 0 12px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:18px;min-height:52px}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.big{background:var(--red);color:#fff;font-size:24px;font-weight:600;padding:14px 28px;box-shadow:0 5px 0 #a3202b}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a3202b}
+.ghost{background:var(--card);padding:10px 18px;font-weight:500;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.hidden{display:none!important}
+/* Start */
+.hero{background:var(--card);border-radius:28px;padding:24px;box-shadow:0 8px 0 rgba(0,0,0,.12);text-align:center}
+.mystery{width:min(220px,55vw);aspect-ratio:1;margin:8px auto 14px;display:block}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 20px}
+.seg{background:var(--soft);padding:10px 18px;font-weight:500;border:3px solid transparent}
+.seg[aria-pressed=true]{border-color:var(--blue);background:var(--card)}
+.lbl{font-weight:600;margin:10px 0 0}
+/* Game */
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-weight:600}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:center}
+.dot{width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.18)}
+.dot.done{background:var(--blue)}.dot.now{background:var(--red)}
+.stars{font-size:22px;white-space:nowrap}
+.stage{background:var(--card);border-radius:28px;padding:18px;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.ask{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ask svg{width:76px;height:76px;flex:none}
+.ask h2{font-size:30px;line-height:1.1;margin:0}
+.clues{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:10px}
+.clue{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:18px;padding:12px 12px 12px 16px;font-size:21px;animation:pop .45s ease}
+.clue b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:18px}
+.clue span{flex:1}
+.more{width:100%;background:var(--soft);font-weight:500;margin-bottom:14px;border:3px dashed var(--blue)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+.choice{display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;padding:10px 18px;font-size:23px;font-weight:600;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.25);min-height:66px}
+.choice span{flex:1}
+.choice.wrong{background:#9aa3b8;box-shadow:none;animation:shake .4s}
+.choice.right{background:var(--ok)}
+/* Lösung */
+.win{text-align:center;padding:6px 0 4px}
+.win h2{font-size:clamp(34px,8vw,48px);margin:4px 0;line-height:1.05}
+.types{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
+.type{padding:4px 14px;border-radius:99px;color:#fff;font-weight:600;font-size:17px}
+.earned{font-size:40px;letter-spacing:4px;margin:6px 0}
+.fact{background:var(--soft);border-radius:18px;padding:12px 16px;margin:12px 0 16px}
+.recap{text-align:left;padding-left:40px;font-size:17px}.pic{display:inline-block;padding:12px 20px;border-radius:16px;background:var(--soft);color:var(--blue);font-weight:600;text-decoration:none;margin-bottom:8px}.note{font-size:14px;opacity:.75;text-align:center;margin-top:18px}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes bounce{50%{transform:translateY(-10px) rotate(-4deg)}}
+.bounce{animation:bounce .9s ease 2}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){.clue{font-size:19px}.choice{font-size:21px}.ask h2{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="start">
+  <div class="hero">
+    <svg class="mystery" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="108" r="86" fill="#14224f" opacity=".12"/>
+      <rect x="28" y="22" width="144" height="160" rx="26" fill="#1f4fd1"/>
+      <rect x="40" y="34" width="120" height="136" rx="18" fill="#3b6cf0"/>
+      <path d="M40 60 Q100 30 160 60 V52 Q100 22 40 52Z" fill="#fff" opacity=".25"/>
+      <text x="100" y="140" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="110" fill="#ffd23f">?</text>
+      <circle cx="160" cy="30" r="14" fill="#e63946"/><circle cx="40" cy="176" r="9" fill="#e63946"/>
+    </svg>
+    <h1>Wer bin ich?</h1>
+    <p>Jedes Pokémon hat 5 Hinweise. Der erste ist richtig knifflig, der letzte verrät fast alles. Wer mit 1 oder 2 Hinweisen richtig rät, bekommt 3 Sterne!</p>
+    <p class="lbl">Wie schwer?</p>
+    <div class="opts" id="lvl">
+      <button class="seg" data-v="4" aria-pressed="true">Normal · 4 Antworten</button>
+      <button class="seg" data-v="6" aria-pressed="false">Profi · 6 Antworten</button>
+    </div>
+    <button class="big" id="go">Los geht's!</button>
+  </div>
+  <p class="note">8 Rätsel pro Runde · 112 Pokémon im Spiel · Die falschen Antworten haben oft den gleichen Typ</p>
+</section>
+
+<section id="game" class="hidden">
+  <div class="top"><button class="ghost" id="back">← Menü</button><div class="dots" id="dots"></div><div class="stars" id="score">⭐ 0</div></div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<section id="end" class="hidden">
+  <div class="hero">
+    <h1 id="endT">Super gemacht!</h1>
+    <div class="earned bounce" id="endS"></div>
+    <p id="endP"></p>
+    <div class="opts"><button class="big" id="again">Nochmal spielen</button><button class="ghost" id="home">Einstellungen</button></div>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const T={Elektro:'#e0a800',Feuer:'#f0682b',Wasser:'#2f80ed',Pflanze:'#3aa655',Gift:'#9b4fc0',Normal:'#9a8f7a',Fee:'#e05fa8',Psycho:'#e8487a',Flug:'#7c8ff0',Käfer:'#8aa31a',Geist:'#6a4fa0',Gestein:'#a58a3c',Boden:'#c4913a',Eis:'#4cc3d9',Drache:'#5b46d6',Kampf:'#c43b2c',Stahl:'#7f8fa3',Unlicht:'#4a3b5c'};
+const P=[["Pikachu",["Elektro"],["Ich bin der beste Freund eines berühmten Trainers aus der Serie.","Ich wohne gern im Wald und mag Ketchup.","Meine Ohren sind lang mit schwarzen Spitzen.","Ich bin klein und gelb, mein Schwanz sieht aus wie ein Blitz.","Aus meinen roten Backen kommt Strom."]],["Raichu",["Elektro"],["Ich bin die Weiterentwicklung eines sehr berühmten Pokémon.","Ich brauche einen Donnerstein, um zu entstehen.","Mein Schwanz ist lang und dünn, am Ende ist ein Blitz.","Ich bin eine orange Maus.","Ich entwickle mich aus Pikachu."]],["Pichu",["Elektro"],["Ich bin ein Baby-Pokémon.","Wenn ich lache oder niese, mache ich aus Versehen Strom.","Meine Ohren sind groß mit schwarzem Rand.","Ich bin winzig und gelb.","Ich werde später zu Pikachu."]],["Glumanda",["Feuer"],["Ich bin eines der drei ersten Start-Pokémon.","Regen mag ich gar nicht.","Ich laufe auf zwei Beinen und habe Krallen.","Ich bin eine kleine orange Echse.","An meiner Schwanzspitze brennt eine Flamme."]],["Glutexo",["Feuer"],["Ich bin die mittlere Stufe einer berühmten Entwicklung.","Ich bin ziemlich frech und kämpfe gern.","Auf meinem Hinterkopf habe ich ein Horn.","Ich bin eine rote Echse.","Ich war Glumanda und werde Glurak."]],["Glurak",["Feuer","Flug"],["Ich bin die letzte Stufe eines Start-Pokémon.","Ich fliege hoch über die Berge.","Ich habe zwei große Flügel.","Ich bin groß und orange und an meinem Schwanz brennt Feuer.","Ich bin ein Drache, der Feuer speit, und war mal Glumanda."]],["Schiggy",["Wasser"],["Ich bin eines der drei ersten Start-Pokémon.","Bei Gefahr verstecke ich mich.","Mein Schwanz ist eingerollt.","Ich bin hellblau und habe einen braunen Panzer.","Ich bin eine kleine Schildkröte, die Wasser spritzt."]],["Turtok",["Wasser"],["Ich bin die letzte Stufe eines Start-Pokémon.","Ich bin sehr schwer und stark.","Aus meinem Panzer schauen zwei Kanonen.","Ich bin eine große blaue Schildkröte.","Ich war mal Schiggy."]],["Bisasam",["Pflanze","Gift"],["Ich bin eines der drei ersten Start-Pokémon.","Sonnenlicht macht mich stark.","Auf meinem Rücken trage ich einen Samen.","Ich bin blaugrün mit dunklen Flecken und laufe auf vier Beinen.","Aus meinem Rücken wächst eine Pflanzenknolle."]],["Bisaflor",["Pflanze","Gift"],["Ich bin die letzte Stufe eines Start-Pokémon.","Mein Duft beruhigt andere.","Auf meinem Rücken blüht etwas Großes.","Ich bin groß und blaugrün und laufe auf vier Beinen.","Auf meinem Rücken wächst eine riesige rosa Blume."]],["Raupy",["Käfer"],["Ich bin schon ganz früh im Spiel im Wald zu finden.","Wenn ich Angst habe, verströme ich einen stinkenden Geruch.","Auf meinem Kopf habe ich einen roten Fühler.","Ich bin klein, grün und lang.","Ich bin eine Raupe und werde mal ein Schmetterling."]],["Smettbo",["Käfer","Flug"],["Ich war früher ganz anders und konnte nicht fliegen.","Ich sammle Blütenstaub.","Ich habe große rote Augen.","Meine großen weißen Flügel haben schwarze Linien.","Ich bin ein Schmetterling und war mal Raupy."]],["Kokuna",["Käfer","Gift"],["Ich bewege mich fast gar nicht.","Ich hänge oft an Bäumen.","Oben habe ich ein kleines Hörnchen.","Ich bin gelb und hart wie ein Kokon.","Aus mir schlüpft eine große Biene."]],["Bibor",["Käfer","Gift"],["Ich fliege sehr schnell und bin oft in Gruppen unterwegs.","Ich verteidige mein Nest.","Ich habe drei Giftstacheln.","Ich bin gelb und schwarz gestreift.","Ich bin eine große Biene."]],["Taubsi",["Normal","Flug"],["Mich trifft man ganz oft im hohen Gras.","Mit den Flügeln wirble ich Sand auf.","Ich habe Federn und einen Schnabel.","Ich bin klein und braun.","Ich bin ein kleiner Vogel."]],["Rattfratz",["Normal"],["Ich bin überall und sehr häufig.","Ich kann an allem nagen.","Meine Zähne wachsen immer weiter.","Ich bin lila mit einem geringelten Schwanz.","Ich bin eine kleine Ratte."]],["Sandan",["Boden"],["Ich lebe gern, wo es trocken ist.","Wasser mag ich nicht.","Meine Haut ist hart wie Schuppen.","Ich bin gelb und hellbraun und habe kurze Krallen.","Ich lebe in der Wüste und rolle mich zusammen, wenn ich Angst habe."]],["Piepi",["Fee"],["Man sagt, ich komme vom Mond.","Bei Vollmond tanze ich.","Auf meinem Rücken habe ich kleine Flügel.","Ich bin rosa und rundlich mit einer Locke.","Ich bin ein rosa Fee-Pokémon mit spitzen Ohren."]],["Vulpix",["Feuer"],["Wenn ich geboren werde, habe ich nur einen Schwanz.","Ich kann kleine Feuerbälle machen.","Auf meinem Kopf sind lockige Haare.","Ich habe rotbraunes Fell und sechs geringelte Schwänze.","Ich bin ein kleiner Fuchs."]],["Vulnona",["Feuer"],["Ich soll tausend Jahre alt werden.","Ich entwickle mich mit einem Feuerstein.","Ich habe neun Schwänze.","Mein Fell ist golden und glänzt.","Ich bin ein großer, eleganter Fuchs."]],["Pummeluff",["Normal","Fee"],["Ich bin ein Sänger.","Ich bin beleidigt, wenn keiner zuhört.","Auf meiner Stirn habe ich eine Locke.","Ich bin rosa und rund wie ein Ball.","Wenn ich singe, schlafen alle ein."]],["Zubat",["Gift","Flug"],["Ich lebe in dunklen Höhlen.","Ich schlafe am Tag.","Ich habe keine Augen und orientiere mich mit Ultraschall.","Ich bin blau und habe lila Flügel.","Ich bin eine Fledermaus."]],["Myrapla",["Pflanze","Gift"],["Am Tag verstecke ich mich in der Erde.","Nachts laufe ich herum.","Auf meinem Kopf wachsen Blätter.","Ich bin blau und rund.","Ich sehe aus wie eine laufende Rübe."]],["Paras",["Käfer","Pflanze"],["Ich lebe gern an feuchten, dunklen Orten.","Auf mir wächst etwas, das man essen kann.","Ich habe kleine Scheren.","Ich bin orange und klein.","Auf meinem Rücken wachsen zwei Pilze."]],["Digda",["Boden"],["Ich bin ein Meister im Graben.","Niemand weiß, wie ich unten aussehe.","Ich habe eine rosa Nase.","Ich bin braun und man sieht nur meinen Kopf.","Ich schaue aus einem Loch im Boden."]],["Mauzi",["Normal"],["In der Serie kann ich sprechen.","Ich laufe nachts herum.","Ich liebe alles, was glänzt.","Ich habe lange Schnurrhaare.","Ich bin eine Katze mit einer Goldmünze auf der Stirn."]],["Enton",["Wasser"],["Wenn es mir schlecht geht, bekomme ich Psycho-Kräfte.","Ich schaue oft verwirrt.","Auf meinem Kopf stehen drei Haare.","Ich bin gelb mit einem breiten Schnabel.","Ich bin eine Ente und habe immer Kopfweh."]],["Menki",["Kampf"],["Ich werde sehr schnell wütend.","Ich lebe in Bäumen.","Ich habe eine Nase wie ein Schwein.","Ich bin hell und flauschig.","Ich bin ein wütender kleiner Affe."]],["Fukano",["Feuer"],["Ich bin sehr treu.","Ich belle, wenn Fremde kommen.","Ich habe eine flauschige, helle Mähne.","Ich bin orange mit schwarzen Streifen.","Ich bin ein kleiner Hund."]],["Arkani",["Feuer"],["Ich laufe so schnell, dass ich an einem Tag weit kommen kann.","In alten Geschichten werde ich als Legende erzählt.","Ich habe eine große, flauschige Mähne.","Ich bin groß, orange mit schwarzen Streifen.","Ich bin ein großer Hund und war mal Fukano."]],["Quapsel",["Wasser"],["Ich kann noch nicht gut laufen.","Ich lebe in Teichen.","Meine Haut ist so dünn, dass man innen etwas sieht.","Ich bin blau und rund.","Auf meinem Bauch ist eine Spirale."]],["Abra",["Psycho"],["Ich kann Gedanken lesen.","Ich schlafe ganz viel am Tag.","Meine Augen sind fast immer zu.","Ich bin gelb.","Bei Gefahr teleportiere ich mich weg."]],["Machollo",["Kampf"],["Ich trainiere jeden Tag.","Ich bin klein, aber super stark.","Ich stehe auf zwei Beinen wie ein Mensch.","Ich bin grau mit Muskeln.","Ich kann schwere Sachen heben und liebe Kampfsport."]],["Knofensa",["Pflanze","Gift"],["Ich stehe gern in der Sonne.","Ich fange kleine Käfer.","Ich habe einen ganz dünnen Körper.","Ich bin grün und gelb.","Mein Kopf sieht aus wie eine Glockenblume."]],["Tentacha",["Wasser","Gift"],["Ich lebe im Meer.","Mein Körper ist fast nur aus Wasser.","Ich habe rote Kristalle.","Ich bin blau und durchsichtig.","Ich bin eine Qualle."]],["Kleinstein",["Gestein","Boden"],["Man stolpert manchmal über mich.","Ich lebe in Höhlen und auf Bergwegen.","Ich habe zwei Arme, aber keine Beine.","Ich bin grau und hart.","Ich sehe aus wie ein runder Stein."]],["Ponita",["Feuer"],["Ich kann sehr hoch springen.","Wer mich mag, verbrennt sich nicht an mir.","Meine Mähne und mein Schweif brennen.","Ich bin cremefarben.","Ich bin ein kleines Pony."]],["Flegmon",["Wasser","Psycho"],["Ich bin sehr, sehr langsam.","Ich angle mit meinem Schwanz.","Ich schaue immer etwas verträumt.","Ich bin rosa.","Ich bin so langsam, dass ich Schmerzen erst viel später merke."]],["Magnetilo",["Elektro","Stahl"],["Ich schwebe in der Luft.","Ich bin aus Metall.","Ich habe nur ein Auge.","An meinen Seiten habe ich zwei Magnete.","Oben auf mir ist eine Schraube."]],["Porenta",["Normal","Flug"],["Ich bin ziemlich selten.","Ich habe immer etwas Grünes dabei.","Ich halte eine Stange in meinem Flügel.","Ich bin braun mit Federn.","Ich bin eine Ente mit einer Lauchstange."]],["Jurob",["Wasser"],["Ich mag es ganz kalt.","Ich schwimme im eisigen Meer.","Auf meinem Kopf habe ich ein kleines Horn.","Ich bin weiß.","Ich bin eine Robbe."]],["Nebulak",["Geist","Gift"],["Ich habe keine Arme und keine Beine.","Ich bin fast nur aus Gas.","Ich habe einen großen Mund mit Zähnen.","Ich bin eine schwarze Kugel mit lila Nebel.","Ich bin ein Geist und werde später zu Gengar."]],["Gengar",["Geist","Gift"],["Ich verstecke mich gern im Schatten.","Ich erschrecke gern Leute.","Auf meinem Rücken habe ich Stacheln.","Ich bin lila und rund mit roten Augen.","Ich bin ein Geist mit breitem Grinsen."]],["Onix",["Gestein","Boden"],["Ich grabe Tunnel unter der Erde.","Ich bin sehr, sehr lang.","Auf meinem Kopf habe ich ein Horn.","Mein Körper besteht aus grauen Steinbrocken.","Ich bin eine riesige Steinschlange."]],["Krabby",["Wasser"],["Ich lebe am Strand.","Wenn ich eine Schere verliere, wächst sie nach.","Ich laufe seitwärts.","Ich bin rot und weiß.","Ich bin eine Krabbe mit großen Scheren."]],["Voltobal",["Elektro"],["Ich sehe aus wie etwas, das Trainer benutzen.","Wenn man mich berührt, kann ich explodieren.","Ich habe keine Arme und keine Beine.","Ich bin rund, oben rot, unten weiß.","Ich sehe aus wie ein Pokéball."]],["Owei",["Pflanze","Psycho"],["Ich bin nicht allein, ich bin eine ganze Gruppe.","Wir können uns gegenseitig Gedanken schicken.","Manche von uns haben Risse.","Wir sind rosa und haben Gesichter.","Wir sind sechs Eier."]],["Tragosso",["Boden"],["Ich bin oft traurig und weine.","Ich habe immer einen Knochen dabei.","Auf meinem Kopf trage ich einen Helm.","Ich bin klein und braun.","Ich trage einen Schädel als Helm und einen Knochen als Keule."]],["Kangama",["Normal"],["Ich passe gut auf meine Familie auf.","Ich lebe in Grasland.","Ich habe einen Beutel am Bauch.","Ich bin braun und groß.","Ich trage mein Baby im Beutel wie ein Känguru."]],["Sterndu",["Wasser"],["Ich lebe im Meer.","In der Nacht blinke ich.","In meiner Mitte ist ein roter Edelstein.","Ich habe fünf Zacken.","Ich bin ein Seestern."]],["Pantimos",["Psycho","Fee"],["Ich bin ein Künstler.","Ich spreche nicht, ich zeige alles mit den Händen.","Ich kann unsichtbare Wände bauen.","Ich bin rosa und weiß und sehe aus wie ein Clown.","Ich bin ein Pantomime."]],["Sichlor",["Käfer","Flug"],["Ich bin unglaublich schnell.","Ich kann ganz schnell schneiden.","Ich habe Flügel.","Ich bin grün.","Statt Händen habe ich zwei Sensen."]],["Tauros",["Normal"],["Ich bin immer im Galopp.","Ich renne mit dem Kopf voran.","Ich habe drei Schwänze.","Ich bin braun und habe Hörner.","Ich bin ein wilder Stier."]],["Karpador",["Wasser"],["Ich gelte als das schwächste Pokémon.","Ich kann fast nur herumplatschen.","Ich habe große Flossen und gelbe Barthaare.","Ich bin ein roter Fisch.","Später werde ich zu Garados."]],["Garados",["Wasser","Flug"],["Früher war ich ganz schwach.","Ich werde sehr schnell wütend.","Ich habe ein riesiges Maul.","Ich bin riesig, blau und lang wie eine Seeschlange.","Ich war mal ein Karpador."]],["Lapras",["Wasser","Eis"],["Ich bin sehr freundlich und hilfsbereit.","Ich singe schöne Lieder.","Auf meinem Rücken ist ein Panzer mit Knubbeln.","Ich bin blau und habe einen langen Hals.","Ich trage Menschen auf meinem Rücken übers Meer."]],["Ditto",["Normal"],["Ich habe kein festes Aussehen.","Ich kann die Attacken von anderen kopieren.","Mein Gesicht hat nur kleine Punkt-Augen.","Ich bin lila und weich wie Schleim.","Ich kann mich in jedes andere Pokémon verwandeln."]],["Evoli",["Normal"],["Ich habe so viele Entwicklungen wie kaum ein anderes Pokémon.","Ich passe mich meiner Umgebung an.","Um meinen Hals habe ich einen flauschigen Kragen.","Ich habe braunes Fell und lange Ohren.","Ich kann zu vielen verschiedenen Pokémon werden."]],["Aquana",["Wasser"],["Ich war mal ein kleines braunes Pokémon.","Ich kann mich im Wasser fast unsichtbar machen.","Ich habe Flossen wie ein Fisch.","Ich bin blau.","Ich bin eine Entwicklung von Evoli, die im Wasser lebt."]],["Blitza",["Elektro"],["Ich war mal ein kleines braunes Pokémon.","Ich kann Blitze schießen.","Mein Fell ist stachelig wie Nadeln.","Ich bin gelb und weiß.","Ich bin eine Entwicklung von Evoli mit Strom."]],["Flamara",["Feuer"],["Ich war mal ein kleines braunes Pokémon.","In meinem Körper ist es sehr heiß.","Ich habe eine flauschige gelbe Mähne.","Ich bin orange.","Ich bin eine Entwicklung von Evoli mit Feuer."]],["Psiana",["Psycho"],["Ich war mal ein kleines braunes Pokémon.","Ich kann spüren, was gleich passiert.","Mein Schwanz ist gespalten.","Ich bin hell-lila mit einem roten Edelstein auf der Stirn.","Ich bin eine Entwicklung von Evoli mit Psycho-Kraft."]],["Nachtara",["Unlicht"],["Ich war mal ein kleines braunes Pokémon.","Ich bin nachts unterwegs.","Meine Ringe leuchten im Dunkeln.","Ich bin schwarz mit gelben Ringen.","Ich bin eine Entwicklung von Evoli, die den Mond mag."]],["Feelinara",["Fee"],["Ich war mal ein kleines braunes Pokémon.","Ich beruhige andere, wenn sie streiten.","Ich habe Bänder wie Schleifen.","Ich bin rosa, weiß und hellblau.","Ich bin eine Entwicklung von Evoli mit Fee-Kraft."]],["Porygon",["Normal"],["Ich wurde von Menschen erschaffen.","Ich kann in Computer hineinreisen.","Mein Körper ist eckig.","Ich bin rosa und blau.","Ich bin aus Computerdaten gemacht."]],["Amonitas",["Gestein","Wasser"],["Ich lebte vor sehr langer Zeit.","Man hat mich aus einem Fossil zurückgeholt.","Ich habe Tentakel.","Ich bin blau mit einer Schale.","Ich bin eine kleine Spiralmuschel."]],["Relaxo",["Normal"],["Ich bin sehr, sehr schwer.","Ich versperre gern Wege.","Ich esse ganz viel.","Ich habe einen dicken, hellen Bauch.","Ich schlafe fast den ganzen Tag."]],["Arktos",["Eis","Flug"],["Ich bin ein legendäres Pokémon.","Ich lebe in eisigen Bergen.","Ich habe einen sehr langen Schwanz.","Ich bin ein blauer Vogel.","Ich bin der legendäre Eis-Vogel."]],["Zapdos",["Elektro","Flug"],["Ich bin ein legendäres Pokémon.","Ich erscheine bei Gewittern.","Meine Federn sind stachelig.","Ich bin ein gelber Vogel.","Ich bin der legendäre Donner-Vogel."]],["Lavados",["Feuer","Flug"],["Ich bin ein legendäres Pokémon.","Ich lebe in Vulkanen.","Meine Flügel brennen.","Ich bin ein orange-gelber Vogel.","Ich bin der legendäre Feuer-Vogel."]],["Dratini",["Drache"],["Lange dachten die Leute, mich gibt es gar nicht.","Ich lebe im Wasser und häute mich oft.","An meinem Kopf habe ich kleine weiße Flossen.","Ich bin blau und lang wie eine Schlange.","Ich bin ein kleiner Drache und werde mal Dragoran."]],["Dragoran",["Drache","Flug"],["Ich kann in einem halben Tag um die Welt fliegen.","Ich rette gern Menschen auf dem Meer.","Auf meinem Kopf habe ich zwei Fühler.","Ich bin orange mit kleinen Flügeln und dickem Bauch.","Ich bin ein großer, freundlicher Drache."]],["Mewtu",["Psycho"],["Ich wurde im Labor erschaffen.","Ich bin eines der stärksten Pokémon.","Ich habe einen langen, dicken Schwanz.","Ich bin groß und lila-grau und stehe wie ein Mensch.","Ich wurde aus Mew gemacht."]],["Mew",["Psycho"],["Ich bin sehr, sehr selten.","Ich kann mich unsichtbar machen.","Mein Schwanz ist lang und dünn.","Ich bin klein und rosa und schwebe.","Ich trage die Kräfte aller Pokémon in mir."]],["Endivie",["Pflanze"],["Ich bin ein Start-Pokémon aus Johto.","Ich nehme gern ein Sonnenbad.","Um meinen Hals sind grüne Knospen.","Ich bin hellgrün.","Auf meinem Kopf wächst ein großes Blatt."]],["Feurigel",["Feuer"],["Ich bin ein Start-Pokémon aus Johto.","Ich bin eher schüchtern.","Wenn ich mich aufrege, brennt mein Rücken.","Ich bin dunkelblau und cremefarben.","Aus meinem Rücken kommen Flammen."]],["Karnimani",["Wasser"],["Ich bin ein Start-Pokémon aus Johto.","Ich beiße alles, was sich bewegt.","Ich habe starke Kiefer.","Ich bin blau mit roten Zacken.","Ich bin ein kleines Krokodil."]],["Hoothoot",["Normal","Flug"],["Ich bin nachts wach.","Ich rufe immer genau zur gleichen Zeit.","Ich stehe oft auf nur einem Bein.","Ich bin braun und rund.","Ich bin eine Eule."]],["Voltilamm",["Elektro"],["Ich habe weiches Fell.","Wenn man mich streichelt, kribbelt es.","Mein Fell lädt sich mit Strom auf.","Ich bin weiß und blau.","Ich bin ein kleines Schaf."]],["Marill",["Wasser","Fee"],["Ich schwimme sehr gut.","Mein Schwanz hilft mir oben zu bleiben.","Ich habe runde Ohren.","Ich bin blau und rund.","Ich bin eine Maus mit einer Kugel am Schwanzende."]],["Togepi",["Fee"],["Ich soll Glück bringen.","Ich bin ein Baby-Pokémon.","Auf meinem Kopf habe ich Zacken.","Ich bin winzig klein.","Ich stecke noch halb in einer Eierschale mit roten und blauen Dreiecken."]],["Snubbull",["Fee"],["Ich sehe gefährlich aus, bin aber lieb.","Kleine Pokémon haben trotzdem Angst vor mir.","Ich habe große Zähne.","Ich bin rosa.","Ich bin eine kleine Bulldogge."]],["Lugia",["Psycho","Flug"],["Ich bin ein legendäres Pokémon.","Ich lebe ganz tief im Meer.","Meine Flügelschläge können Stürme machen.","Ich bin weiß mit blauen Zacken.","Ich bin der legendäre Wächter der Meere."]],["Ho-Oh",["Feuer","Flug"],["Ich bin ein legendäres Pokémon.","Wer mich sieht, soll glücklich werden.","Wo ich fliege, entsteht ein Regenbogen.","Meine Federn leuchten in vielen Farben.","Ich bin ein riesiger regenbogenfarbener Vogel."]],["Geckarbor",["Pflanze"],["Ich bin ein Start-Pokémon aus Hoenn.","Ich bin sehr ruhig und cool.","Ich kann Wände hochklettern.","Ich bin grün mit großem Schwanz.","Ich bin ein kleiner Gecko."]],["Flemmli",["Feuer"],["Ich bin ein Start-Pokémon aus Hoenn.","Ich bleibe gern bei meinem Trainer.","In meinem Bauch brennt ein Feuer.","Ich bin orange und flauschig.","Ich bin ein kleines Küken."]],["Hydropi",["Wasser"],["Ich bin ein Start-Pokémon aus Hoenn.","Ich bin sehr stark für meine Größe.","Die Flosse auf meinem Kopf ist wie ein Radar.","Ich bin blau mit orangen Backen.","Ich bin ein kleiner Schlammspringer."]],["Kecleon",["Normal"],["Mich sieht man fast nie.","Ich kann meine Farbe ändern.","Auf meinem Bauch ist ein roter Zickzackstreifen.","Ich bin grün mit großen Augen.","Ich bin ein Chamäleon."]],["Absol",["Unlicht"],["Ich spüre, wenn etwas Schlimmes passiert.","Ich warne die Menschen.","Auf meinem Kopf ist ein gebogenes Horn.","Ich bin weiß und schwarz.","Ich sehe aus wie ein weißer Wolf mit Sichel-Horn."]],["Wailord",["Wasser"],["Ich bin eines der größten Pokémon.","Ich schwimme im Meer.","Ich kann Wasser hoch in die Luft spritzen.","Ich bin blau und riesig.","Ich bin ein Wal."]],["Rayquaza",["Drache","Flug"],["Ich bin ein legendäres Pokémon.","Ich lebe ganz hoch am Himmel.","Mein Körper ist sehr lang.","Ich bin grün mit gelben Mustern.","Ich bin ein riesiger fliegender Drache."]],["Chelast",["Pflanze"],["Ich bin ein Start-Pokémon aus Sinnoh.","Wenn ich Durst habe, wird mein Blatt schlaff.","Meine Schale ist aus Erde.","Ich bin grün und klein.","Ich bin eine kleine Schildkröte mit einem Pflanzenspross auf dem Kopf."]],["Panflam",["Feuer"],["Ich bin ein Start-Pokémon aus Sinnoh.","Ich klettere gern auf Felsen.","Mein Feuer geht nicht einmal im Regen aus.","Ich bin orange.","Ich bin ein Affe mit Feuer am Po."]],["Plinfa",["Wasser"],["Ich bin ein Start-Pokémon aus Sinnoh.","Ich bin sehr stolz und lasse mir nicht gern helfen.","Ich habe einen gelben Schnabel.","Ich bin klein und blau.","Ich bin ein kleiner Pinguin."]],["Pachirisu",["Elektro"],["Ich lebe in Bäumen.","Ich sammle Strom in meinen Backen.","Ich habe einen großen flauschigen Schwanz.","Ich bin weiß und blau.","Ich bin ein Eichhörnchen."]],["Knakrack",["Drache","Boden"],["Ich bin ein sehr starker Drache.","Ich kann so schnell fliegen wie ein Flugzeug.","An meinen Armen habe ich Flossen wie Sicheln.","Ich bin dunkelblau mit rotem Bauch.","Ich sehe aus wie ein Hai mit Drachenflügeln."]],["Lucario",["Kampf","Stahl"],["Ich spüre die Aura von anderen.","Ich kann sehen, wer sich versteckt.","An Händen und Brust habe ich Stacheln.","Ich bin blau und schwarz und stehe auf zwei Beinen.","Ich bin ein Kämpfer, der wie ein Schakal aussieht."]],["Froxy",["Wasser"],["Ich bin ein Start-Pokémon aus Kalos.","Ich bin immer aufmerksam.","Um meinen Hals sind weiße Blasen aus Schaum.","Ich bin hellblau.","Ich bin ein kleiner Frosch."]],["Quajutsu",["Wasser","Unlicht"],["Ich bin die letzte Stufe eines Start-Pokémon.","Ich bewege mich lautlos.","Meine Zunge trage ich wie einen Schal.","Ich bin dunkelblau.","Ich bin ein Ninja-Frosch und werfe Sterne aus Wasser."]],["Bauz",["Pflanze","Flug"],["Ich bin ein Start-Pokémon aus Alola.","Ich fliege ganz leise.","Am Hals habe ich zwei Blätter wie eine Fliege.","Ich bin braun und weiß und rund.","Ich bin eine kleine Eule."]],["Flamiau",["Feuer"],["Ich bin ein Start-Pokémon aus Alola.","Ich putze mich mit der Zunge.","Ich zeige meine Gefühle nicht gern.","Ich bin schwarz und rot.","Ich bin eine kleine Katze mit Feuer."]],["Robball",["Wasser"],["Ich bin ein Start-Pokémon aus Alola.","Ich übe fleißig Kunststücke.","Ich mache Blasen aus Wasser wie Luftballons.","Ich bin blau mit roter Nase.","Ich bin ein kleiner Seelöwe."]],["Mimigma",["Geist","Fee"],["Ich bin einsam und will Freunde finden.","Wer unter mein Tuch schaut, bekommt Ärger.","Ich verstecke mich unter einem Tuch.","Mein Tuch ist gelb mit gemalten Augen.","Ich verkleide mich als Pikachu."]],["Wuffels",["Gestein"],["Ich bin ein sehr treuer Begleiter.","Ich reibe meinen Hals an anderen, um Hallo zu sagen.","Um meinen Hals habe ich einen Kragen aus Steinen.","Ich bin braun und flauschig.","Ich bin ein kleiner Hund."]],["Chimpep",["Pflanze"],["Ich bin ein Start-Pokémon aus Galar.","Ich mache gern Musik.","Ich habe immer einen Stock dabei.","Ich bin grün und braun.","Ich bin ein kleiner Affe, der trommelt."]],["Hopplo",["Feuer"],["Ich bin ein Start-Pokémon aus Galar.","Ich renne herum und bin voller Energie.","Wenn ich laufe, werden meine Fußsohlen heiß.","Ich bin weiß mit langen Ohren.","Ich bin ein Hase mit Feuertritten."]],["Memmeon",["Wasser"],["Ich bin ein Start-Pokémon aus Galar.","Ich bin sehr schüchtern.","Wenn ich weine, kann man mich nicht mehr sehen.","Ich bin blau.","Ich bin eine kleine Wasser-Eidechse, die schnell weint."]],["Wolly",["Normal"],["Aus meinem Fell kann man Kleidung machen.","Ich rolle gern über Wiesen.","Ich habe ganz kurze Beine.","Ich bin weiß und flauschig und rund.","Ich bin ein wolliges Schaf."]],["Felori",["Pflanze"],["Ich bin ein Start-Pokémon aus Paldea.","Ich will immer Aufmerksamkeit.","Mein Fell riecht nach Pflanzen.","Ich bin grün mit großen Augen.","Ich bin eine kleine Pflanzen-Katze."]],["Krokel",["Feuer"],["Ich bin ein Start-Pokémon aus Paldea.","Ich mache alles ganz gemütlich.","Ich esse sehr gern.","Ich bin rot.","Ich bin ein kleines Feuer-Krokodil."]],["Kwaks",["Wasser"],["Ich bin ein Start-Pokémon aus Paldea.","Ich mag es ordentlich und sauber.","Ich habe eine schicke Haartolle.","Ich bin weiß und blau.","Ich bin ein kleines Entenküken."]],["Pamo",["Elektro"],["Ich komme aus Paldea.","Ich habe Strom in meinen Pfoten.","An meinen Backen und Pfoten sind Ballen, die Strom machen.","Ich bin orange.","Ich bin eine kleine Maus."]]];
+const N=8;let lvl=4,deck=[],i=0,stars=0,cur,shown,tries,seen=new Set();
+const $=s=>document.querySelector(s);
+const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+function seg(id,cb){document.querySelectorAll('#'+id+' .seg').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' .seg').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)})}
+seg('lvl',v=>lvl=+v);
+function show(id){['start','game','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)}
+function start(){let pool=P.filter(p=>!seen.has(p[0]));if(pool.length<N){seen.clear();pool=P}deck=shuf(pool).slice(0,N);deck.forEach(p=>seen.add(p[0]));i=0;stars=0;show('game');round()}
+function dots(){$('#dots').innerHTML=deck.map((_,k)=>`<i class="dot ${k<i?'done':k===i?'now':''}"></i>`).join('');$('#score').textContent='⭐ '+stars}
+function round(){
+  cur=deck[i];shown=1;tries=0;dots();
+  const rest=shuf(P.filter(p=>p!==cur));const sim=lvl>3?rest.filter(p=>p[1].some(t=>cur[1].includes(t))):[];const others=[...new Set([...sim,...rest])].slice(0,lvl-1);
+  const opts=shuf([cur,...others]);
+  $('#stage').innerHTML=`<div class="ask"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="6" y="6" width="68" height="68" rx="16" fill="#1f4fd1"/><text x="40" y="60" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="54" fill="#ffd23f">?</text></svg><h2>Rätsel ${i+1}: Wer bin ich?</h2></div>
+  <ul class="clues" id="clues"></ul>
+  <button class="more" id="more">Noch ein Hinweis, bitte!</button>
+  <div class="choices">${opts.map(o=>`<button class="choice" data-n="${o[0]}"><span>${o[0]}</span></button>`).join('')}</div>`;
+  drawClues();
+  $('#more').onclick=()=>{if(shown<5){shown++;drawClues()}};
+  document.querySelectorAll('.choice').forEach(b=>b.onclick=e=>{
+    if(b.disabled)return;guess(b)});
+}
+function drawClues(){
+  $('#clues').innerHTML=cur[2].slice(0,shown).map((c,k)=>`<li class="clue"><b>${k+1}</b><span>${c}</span></li>`).join('');
+  $('#more').classList.toggle('hidden',shown>=5);
+}
+function guess(b){
+  if(b.dataset.n===cur[0]){win();return}
+  tries++;b.classList.add('wrong');b.disabled=true;
+  if(shown<5){shown++;drawClues()}
+}
+function win(){
+  const got=shown<=2?3:shown<=3?2:1;stars+=got;
+  const msg=['Super!','Richtig!','Toll gemacht!','Genau!'][Math.random()*4|0];
+  $('#stage').innerHTML=`<div class="win"><p style="font-size:24px;margin:0">${msg} Ich bin …</p>
+  <h2 class="bounce">${cur[0]}</h2>
+  <div class="types">${cur[1].map(t=>`<span class="type" style="background:${T[t]}">${t}</span>`).join('')}</div>
+  <div class="earned">${'⭐'.repeat(got)}</div>
+  <ol class="fact recap">${cur[2].map(c=>`<li>${c}</li>`).join('')}</ol>
+  <p><a class="pic" href="https://www.pokewiki.de/${encodeURIComponent(cur[0])}" target="_blank" rel="noopener">Bild von ${cur[0]} ansehen ↗</a></p>
+  <button class="big" id="next">${i+1<N?'Nächstes Rätsel':'Zum Ergebnis'}</button></div>`;
+  dots();
+  $('#next').onclick=()=>{i++;if(i<N)round();else end()};
+}
+function end(){
+  const max=N*3,r=stars/max;
+  $('#endT').textContent=r>=.8?'Pokémon-Profi!':r>=.5?'Super gemacht!':'Gut gespielt!';
+  $('#endS').textContent='⭐ '+stars+' von '+max;
+  $('#endP').textContent=r>=.8?'Du kennst dich richtig gut aus!':'Beim nächsten Mal schaffst du noch mehr Sterne!';
+  show('end');
+}
+$('#go').onclick=start;
+$('#again').onclick=start;
+$('#back').onclick=()=>show('start');$('#home').onclick=()=>show('start');
+}
+</script>
+</body>
+</html>
